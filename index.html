@@ -64,6 +64,21 @@
   .btn.big{ font-size:22px; padding:18px; letter-spacing:.06em;}
   .btnRow{ display:flex; gap:10px;}
   .btnRow .btn{ flex:1; margin-top:10px;}
+  .hudLeft{ display:flex; align-items:center; gap:10px;}
+  .iconBtn{ pointer-events:auto; width:38px; height:38px; border:none; border-radius:12px; background:rgba(39,26,46,.85); color:#fff; font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.4);}
+  .iconBtn:active{ transform:scale(.92);}
+  .bgrp{ display:flex; gap:8px;}
+  .gearBtn{ cursor:pointer; border:none; font-family:inherit;}
+  .credit{ color:var(--cream-soft); font-size:11px; text-align:center; margin-top:16px; opacity:.85;}
+  .setRow{ display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,.05); border-radius:14px; padding:12px 14px; margin:8px 0; color:var(--cream); font-weight:700; font-size:16px;}
+  .tog{ border:none; border-radius:10px; padding:8px 16px; font-weight:800; font-family:inherit; font-size:14px; cursor:pointer; color:#1b1120; background:#8ce87a; min-width:58px;}
+  .tog.off{ background:#5a4a62; color:#cbbcc6;}
+  #countdown{ position:absolute; inset:0; z-index:11; display:none; align-items:center; justify-content:center; color:#ffce54; font-weight:900; font-size:88px; text-shadow:0 0 30px rgba(255,138,92,.7); pointer-events:none;}
+  #countdown.cdPop{ animation:cdPop .6s ease;}
+  @keyframes cdPop{0%{opacity:0; transform:scale(2);}30%{opacity:1; transform:scale(1);}100%{opacity:.8; transform:scale(1);}}
+  #recap{ color:var(--cream-soft); font-size:13px; margin:8px 0 2px; line-height:1.5;}
+  .cbar{ height:4px; width:120px; margin:5px auto 0; background:rgba(255,255,255,.2); border-radius:3px; overflow:hidden;}
+  .cbar>i{ display:block; height:100%; background:#ffce54; border-radius:3px;}
   .scoreline{font-size:42px; color:var(--gold); font-weight:800; margin:4px 0;}
   .best{color:var(--cream-soft); font-size:15px;}
   .card{position:relative;}
@@ -96,7 +111,7 @@
 <div id="wrap">
   <canvas id="game"></canvas>
   <div id="hud">
-    <div id="score">0<small>SCORE</small></div>
+    <div class="hudLeft"><button class="iconBtn" id="pauseBtn">⏸</button><div id="score">0<small>SCORE</small></div></div>
     <div id="lives"></div>
   </div>
   <div id="combo" class="hidden"></div>
@@ -107,7 +122,7 @@
 
   <div id="start" class="overlay menu">
     <div class="menuTop">
-      <div class="badges"><span class="badge" id="menuBest">🏆 0</span><span class="badge gold" id="menuCoins">🪙 0</span></div>
+      <div class="badges"><div class="bgrp"><button class="badge gearBtn" id="gearBtn">⚙️</button><span class="badge" id="menuBest">🏆 0</span></div><span class="badge gold" id="menuCoins">🪙 0</span></div>
       <div class="logo">PUNIM<span>CATCH</span></div>
       <div class="tagline">catch · dodge · dress up</div>
     </div>
@@ -117,8 +132,30 @@
         <button class="btn alt" id="shopBtn">🛒 Shop</button>
         <button class="btn alt" id="stationBtn">👗 Station</button>
       </div>
+      <div class="credit">made with 💛 for Punim, by Sruly</div>
     </div>
   </div>
+
+  <div id="settings" class="overlay hidden">
+    <div class="card">
+      <h2>⚙️ Settings</h2>
+      <div class="setRow"><span>🎵 Music</span><button class="tog" id="togMusic" onclick="toggleSet('music')">ON</button></div>
+      <div class="setRow"><span>🔊 Sound FX</span><button class="tog" id="togSfx" onclick="toggleSet('sfx')">ON</button></div>
+      <div class="setRow"><span>📳 Vibration</span><button class="tog" id="togVibe" onclick="toggleSet('vibe')">ON</button></div>
+      <button class="btn alt" id="setBack">← Back</button>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="card">
+      <span class="big">⏸</span>
+      <h2>Paused</h2>
+      <button class="btn" id="resumeBtn">▶ Resume</button>
+      <button class="btn alt" id="pquitBtn">🏠 Quit to Menu</button>
+    </div>
+  </div>
+
+  <div id="countdown"></div>
 
   <div id="shop" class="overlay hidden">
     <div class="card wide">
@@ -146,6 +183,7 @@
       <div class="scoreline" id="finalScore">0</div>
       <div class="best" id="bestScore">best: 0</div>
       <div id="overRank"></div>
+      <div id="recap"></div>
       <div id="overCoins" class="coinsEarned"></div>
       <button class="btn" id="againBtn">Play again 🔁</button>
       <button class="btn alt" id="menuBtn">🏠 Menu</button>
@@ -250,7 +288,7 @@ function loadSave(){ let s; try{s=JSON.parse(localStorage.getItem('punimSave')||
   if(outfit && CLOTHIDS.indexOf(outfit)<0){ acc=outfit; outfit='classic'; } // migrate old saves (accessory stored in outfit)
   let owned=(s.owned&&s.owned.length)?s.owned.slice():['classic','none'];
   if(owned.indexOf('classic')<0) owned.push('classic'); if(owned.indexOf('none')<0) owned.push('none');
-  return {coins:s.coins||0,best:s.best||0,up:Object.assign({life:0,catch:0,diet:0,luck:0,feet:0,power:0,glue:0,golden:0,frenzy:0,coin:0,shieldstart:0,revive:0},s.up||{}),outfit,acc,owned}; }
+  return {coins:s.coins||0,best:s.best||0,up:Object.assign({life:0,catch:0,diet:0,luck:0,feet:0,power:0,glue:0,golden:0,frenzy:0,coin:0,shieldstart:0,revive:0},s.up||{}),outfit,acc,owned,set:Object.assign({music:true,sfx:true,vibe:true},s.set||{})}; }
 let save=loadSave();
 function saveNow(){ try{ localStorage.setItem('punimSave', JSON.stringify(save)); }catch(e){} }
 const UPGRADES=[
@@ -305,18 +343,19 @@ let stun=0, frenzyT=0, nextFrenzy=30, revived=false;
 let mileIdx=0, level=0;
 let pw={magnet:0, shield:0, slow:0, double:0, speed:0};
 let pvx=0, prevPX=0;
+let stat={treats:0,bestCombo:0,fattest:1}, paused=false;
 let best=save.best;
 
 function pdims(){ const h=Math.min(H*0.26,180); return {w:h*160/340, h}; }
 function mult(){ if(combo>=15)return 5; if(combo>=10)return 4; if(combo>=6)return 3; if(combo>=3)return 2; return 1; }
 
-function reset(){ score=0; lives=3; items=[]; pops=[]; parts=[]; elapsed=0; spawnT=0; combo=0; comboTimer=0; flashHurt=0; shake=0; bounceT=0; faceT=0; girth=1; stun=0; frenzyT=0; revived=false; nextFrenzy=28*(1-0.2*(save.up.frenzy||0)); mileIdx=0; level=0; pw={magnet:0,shield:(save.up.shieldstart?1:0),slow:0,double:0,speed:0}; lives=3+(save.up.life||0); punimX=W/2; targetX=W/2; prevPX=W/2; pvx=0; frenzyEl.classList.remove('show'); renderHud(); }
+function reset(){ score=0; lives=3; items=[]; pops=[]; parts=[]; elapsed=0; spawnT=0; combo=0; comboTimer=0; flashHurt=0; shake=0; bounceT=0; faceT=0; girth=1; stun=0; frenzyT=0; revived=false; nextFrenzy=28*(1-0.2*(save.up.frenzy||0)); mileIdx=0; level=0; pw={magnet:0,shield:(save.up.shieldstart?1:0),slow:0,double:0,speed:0}; lives=3+(save.up.life||0); punimX=W/2; targetX=W/2; prevPX=W/2; pvx=0; stat={treats:0,bestCombo:0,fattest:1}; frenzyEl.classList.remove('show'); renderHud(); }
 
 function renderHud(){
   scoreEl.innerHTML=score+'<small>SCORE</small>';
   let L=''; for(let i=0;i<lives;i++)L+='💛'; livesEl.textContent=L;
   const m=mult();
-  if(m>1){ comboEl.classList.remove('hidden'); comboEl.textContent='×'+m+'  COMBO'; } else comboEl.classList.add('hidden');
+  if(m>1){ comboEl.classList.remove('hidden'); const mx=2.6*(1+0.4*(save.up.glue||0)); const fr=Math.max(0,Math.min(1,comboTimer/mx)); comboEl.innerHTML='×'+m+' COMBO<div class="cbar"><i style="width:'+(fr*100).toFixed(0)+'%"></i></div>'; } else comboEl.classList.add('hidden');
   let h='';
   const chip=(n,f,c)=>`<div class="powchip">${n}<div class="bar"><i style="width:${Math.max(0,Math.round(f*100))}%;background:${c}"></i></div></div>`;
   if(pw.shield>0) h+=`<div class="powchip">🛡️ SHIELD<div class="bar"><i style="width:100%;background:#4db6e6"></i></div></div>`;
@@ -372,7 +411,7 @@ function checkFull(){ if(girth>=MAX_GIRTH){ girth=1; stun=0.5; faceT=0.6; shake=
 function catchItem(it){
   const gold=1+0.3*(save.up.golden||0);
   if(it.type==='good'){
-    combo++; keepCombo();
+    combo++; stat.treats++; keepCombo();
     const cake=it.kind==='cake';
     girth=Math.min(MAX_GIRTH, girth + (cake?0.1:0.02)*(1-0.2*(save.up.diet||0)));
     let pts=(cake?20: it.kind==='heart'?Math.round(15*gold):10)*mult()*(pw.double>0?2:1);
@@ -392,9 +431,11 @@ function catchItem(it){
     if(lives<MAXLIVES)lives++; pop(it.x,it.y-30,'💛 SRULY! +'+pts,'#ff9d5c'); burst(it.x,it.y,'#ff9d5c',18); srulyFanfare(); bounceT=0.24; checkMiles();
   } else { // spider
     if(pw.shield>0){ pw.shield=0; pop(punimX,H-pdims().h+30,'BLOCKED!','#4db6e6'); burst(punimX,H-pdims().h+40,'#4db6e6',12); shieldBreak(); shake=Math.max(shake,5); }
-    else { lives--; combo=0; girth=Math.max(1, girth*0.8); flashHurt=14; shake=14; faceT=0.7; pop(punimX,H-pdims().h+30,'−1','#ff7a7a'); hit(); try{ navigator.vibrate && navigator.vibrate(55); }catch(e){}
+    else { lives--; combo=0; girth=Math.max(1, girth*0.8); flashHurt=14; shake=14; faceT=0.7; pop(punimX,H-pdims().h+30,'−1','#ff7a7a'); hit(); try{ save.set.vibe && navigator.vibrate && navigator.vibrate(55); }catch(e){}
       if(lives<=0){ if((save.up.revive||0)>0 && !revived){ revived=true; lives=2; girth=1; faceT=0; pop(punimX,H-pdims().h,'SECOND WIND!','#8ce87a'); burst(punimX,H-pdims().h*0.6,'#8ce87a',22); chime(); } else { gameOver(); return; } } }
   }
+  if(combo>stat.bestCombo) stat.bestCombo=combo;
+  if(girth>stat.fattest) stat.fattest=girth;
   renderHud();
 }
 
@@ -504,7 +545,14 @@ function draw(){
 
 function loop(t){ if(!running)return; const dt=Math.min(0.05,(t-lastT)/1000||0); lastT=t; update(dt); draw(); renderHud(); requestAnimationFrame(loop); }
 
-function startGame(){ showScreen(null); reset(); running=true; lastT=performance.now(); requestAnimationFrame(loop); }
+function countdown(done){ const el=document.getElementById('countdown'); let n=3;
+  (function tick(){ if(n<0){ el.style.display='none'; done(); return; } el.style.display='flex'; el.textContent=(n===0?'GO!':n); el.classList.remove('cdPop'); void el.offsetWidth; el.classList.add('cdPop'); try{ if(save.set.sfx) blip(n===0?900:460); }catch(e){} n--; setTimeout(tick,650); })();
+}
+function startGame(){ showScreen(null); document.getElementById('pause').classList.add('hidden'); paused=false; reset(); countdown(()=>{ running=true; lastT=performance.now(); requestAnimationFrame(loop); }); }
+function pauseGame(){ if(!running) return; running=false; paused=true; document.getElementById('pause').classList.remove('hidden'); }
+function resumeGame(){ if(!paused) return; paused=false; document.getElementById('pause').classList.add('hidden'); running=true; lastT=performance.now(); requestAnimationFrame(loop); }
+function quitToMenu(){ paused=false; running=false; document.getElementById('pause').classList.add('hidden'); renderMenu(); showScreen(startScreen); }
+function fmtTime(s){ s=Math.floor(s); const m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
 function titleFor(s){ if(s>=1600)return 'Unstoppable Legend 🌟'; if(s>=1000)return 'Froyo Royalty 🍦'; if(s>=600)return 'Snack Queen 👑'; if(s>=300)return 'Certified Snacker 🍬'; if(s>=100)return 'Getting the hang of it 💛'; return 'Spider Bait 🕷️'; }
 function gameOver(){ running=false; frenzyEl.classList.remove('show');
   const isBest = score>best && score>0; if(score>best) best=score;
@@ -512,11 +560,12 @@ function gameOver(){ running=false; frenzyEl.classList.remove('show');
   document.getElementById('finalScore').textContent=score;
   document.getElementById('bestScore').textContent='best: '+best;
   document.getElementById('overRank').textContent=titleFor(score);
+  document.getElementById('recap').innerHTML='🍬 '+stat.treats+'  ·  🔥 '+stat.bestCombo+' streak  ·  ⏱ '+fmtTime(elapsed)+'  ·  ⚖️ '+Math.round(stat.fattest*100)+'%';
   document.getElementById('overCoins').textContent='🪙 +'+earned+'  (you have '+save.coins+')';
   document.getElementById('overTitle').textContent = isBest ? 'New best! 💛' : 'Caught you!';
   showScreen(overScreen);
-  if(isBest){ confetti(); try{ navigator.vibrate && navigator.vibrate([0,70,50,70,50,140]); }catch(e){} }
-  else { try{ navigator.vibrate && navigator.vibrate(40); }catch(e){} }
+  if(isBest){ confetti(); try{ save.set.vibe && navigator.vibrate && navigator.vibrate([0,70,50,70,50,140]); }catch(e){} }
+  else { try{ save.set.vibe && navigator.vibrate && navigator.vibrate(40); }catch(e){} }
 }
 function confetti(){ const c=document.createElement('div'); c.className='confetti'; document.body.appendChild(c);
   const cols=['#ffce54','#ff8a5c','#d86f8f','#8ce87a','#6aa9ff','#ff9db0'];
@@ -549,23 +598,23 @@ document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('againBtn').addEventListener('click',startGame);
 
 // sounds
-let actx=null;
-function AC(){ if(!actx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; actx=new A(); actx.close=function(){}; } if(actx.state==='suspended') actx.resume(); return actx; }
-function tone(c,f,t,dur,type,vol){ const o=c.createOscillator(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+0.02); }
+let actx=null, sfxGain=null;
+function AC(){ if(!actx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; actx=new A(); actx.close=function(){}; sfxGain=actx.createGain(); sfxGain.gain.value=(save.set&&save.set.sfx)?1:0; sfxGain.connect(actx.destination); } if(actx.state==='suspended') actx.resume(); return actx; }
+function tone(c,f,t,dur,type,vol){ const o=c.createOscillator(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g).connect(sfxGain); o.start(t); o.stop(t+dur+0.02); }
 function blip(f){ try{ const c=AC(); if(!c)return; const t=c.currentTime; tone(c,f,t,0.14,'triangle',0.18); setTimeout(()=>{try{c.close()}catch(e){}},300);}catch(e){} }
 function chime(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; [523,659,784,1047].forEach((f,i)=>tone(c,f,t+i*0.08,0.3,'triangle',0.18)); setTimeout(()=>{try{c.close()}catch(e){}},700);}catch(e){} }
 function powSound(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; [440,660,880].forEach((f,i)=>tone(c,f,t+i*0.06,0.18,'square',0.12)); setTimeout(()=>{try{c.close()}catch(e){}},400);}catch(e){} }
 function srulyFanfare(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; [523,659,784,1047,1319].forEach((f,i)=>tone(c,f,t+i*0.09,0.4,'triangle',0.2)); setTimeout(()=>{try{c.close()}catch(e){}},900);}catch(e){} }
 function levelSound(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; [392,523,659].forEach((f,i)=>tone(c,f,t+i*0.07,0.5,'triangle',0.16)); setTimeout(()=>{try{c.close()}catch(e){}},800);}catch(e){} }
 function shieldBreak(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; tone(c,300,t,0.25,'sawtooth',0.18); tone(c,180,t+0.05,0.2,'square',0.12); setTimeout(()=>{try{c.close()}catch(e){}},400);}catch(e){} }
-function boing(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=c.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(500,t); o.frequency.exponentialRampToValueAtTime(140,t+0.12); o.frequency.exponentialRampToValueAtTime(320,t+0.24); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.32); setTimeout(()=>{try{c.close()}catch(e){}},400);}catch(e){} }
-function slimSound(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=c.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(300,t+0.2); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.16,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22); o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.24); setTimeout(()=>{try{c.close()}catch(e){}},300);}catch(e){} }
+function boing(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=c.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(500,t); o.frequency.exponentialRampToValueAtTime(140,t+0.12); o.frequency.exponentialRampToValueAtTime(320,t+0.24); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.connect(g).connect(sfxGain); o.start(t); o.stop(t+0.32); setTimeout(()=>{try{c.close()}catch(e){}},400);}catch(e){} }
+function slimSound(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=c.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(300,t+0.2); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.16,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22); o.connect(g).connect(sfxGain); o.start(t); o.stop(t+0.24); setTimeout(()=>{try{c.close()}catch(e){}},300);}catch(e){} }
 function frenzySound(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; [392,494,587,784].forEach((f,i)=>tone(c,f,t+i*0.1,0.5,'triangle',0.18)); setTimeout(()=>{try{c.close()}catch(e){}},900);}catch(e){} }
-function hit(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=c.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(200,t); o.frequency.exponentialRampToValueAtTime(55,t+0.28); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); const buf=c.createBuffer(1,c.sampleRate*0.1,c.sampleRate); const d=buf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2); const s=c.createBufferSource(); s.buffer=buf; const sg=c.createGain(); sg.gain.value=0.3; o.connect(g).connect(c.destination); s.connect(sg).connect(c.destination); o.start(t); o.stop(t+0.3); s.start(t); setTimeout(()=>{try{c.close()}catch(e){}},500);}catch(e){} }
+function hit(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=c.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(200,t); o.frequency.exponentialRampToValueAtTime(55,t+0.28); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); const buf=c.createBuffer(1,c.sampleRate*0.1,c.sampleRate); const d=buf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2); const s=c.createBufferSource(); s.buffer=buf; const sg=c.createGain(); sg.gain.value=0.3; o.connect(g).connect(sfxGain); s.connect(sg).connect(sfxGain); o.start(t); o.stop(t+0.3); s.start(t); setTimeout(()=>{try{c.close()}catch(e){}},500);}catch(e){} }
 
 // ---- menu / shop / station ----
-const shopEl=document.getElementById('shop'), stationEl=document.getElementById('station');
-function showScreen(el){ [startScreen,shopEl,stationEl,overScreen].forEach(e=>e.classList.add('hidden')); if(el) el.classList.remove('hidden');
+const shopEl=document.getElementById('shop'), stationEl=document.getElementById('station'), settingsEl=document.getElementById('settings');
+function showScreen(el){ [startScreen,shopEl,stationEl,overScreen,settingsEl].forEach(e=>e.classList.add('hidden')); if(el) el.classList.remove('hidden');
   const onMenu=!!el; document.getElementById('hud').style.display=onMenu?'none':'flex'; comboEl.style.display=onMenu?'none':''; powupsEl.style.display=onMenu?'none':''; }
 function renderMenu(){ document.getElementById('menuCoins').textContent='🪙 '+save.coins; document.getElementById('menuBest').textContent='🏆 '+best; }
 function renderShop(){
@@ -591,13 +640,23 @@ function renderStation(){
 }
 function pickClothes(id){ const o=CLOTHES.find(x=>x.id===id), owned=o.price===0||save.owned.indexOf(id)>=0; if(!owned){ if(save.coins<o.price) return; save.coins-=o.price; save.owned.push(id);} save.outfit=id; saveNow(); buildPunimImgs(); renderStation(); }
 function pickAcc(id){ const o=ACCS.find(x=>x.id===id), owned=o.price===0||save.owned.indexOf(id)>=0; if(!owned){ if(save.coins<o.price) return; save.coins-=o.price; save.owned.push(id);} save.acc=id; saveNow(); buildPunimImgs(); renderStation(); }
+function renderSettings(){ const set=(id,on)=>{ const b=document.getElementById(id); if(b){ b.textContent=on?'ON':'OFF'; b.classList.toggle('off',!on);} }; set('togMusic',save.set.music); set('togSfx',save.set.sfx); set('togVibe',save.set.vibe); }
+function toggleSet(k){ save.set[k]=!save.set[k]; saveNow();
+  if(k==='sfx' && sfxGain) sfxGain.gain.value=save.set.sfx?1:0;
+  if(k==='music'){ musicOn=save.set.music; const b=document.getElementById('muteBtn'); if(b) b.textContent=musicOn?'🔊':'🔇'; if(musicStarted&&musicGain){ const n=actx.currentTime; musicGain.gain.cancelScheduledValues(n); musicGain.gain.setValueAtTime(Math.max(0.0001,musicGain.gain.value||0.0001),n); musicGain.gain.linearRampToValueAtTime(musicOn?0.4:0.0001,n+0.3);} else if(musicOn){ AC(); startMusic(); } }
+  renderSettings(); }
 document.getElementById('shopBtn').onclick=()=>{ renderShop(); showScreen(shopEl); };
 document.getElementById('stationBtn').onclick=()=>{ renderStation(); showScreen(stationEl); };
+document.getElementById('gearBtn').onclick=()=>{ renderSettings(); showScreen(settingsEl); };
 document.getElementById('shopBack').onclick=()=>{ renderMenu(); showScreen(startScreen); };
 document.getElementById('stationBack').onclick=()=>{ renderMenu(); showScreen(startScreen); };
+document.getElementById('setBack').onclick=()=>{ renderMenu(); showScreen(startScreen); };
 document.getElementById('menuBtn').onclick=()=>{ renderMenu(); showScreen(startScreen); };
+document.getElementById('pauseBtn').onclick=pauseGame;
+document.getElementById('resumeBtn').onclick=resumeGame;
+document.getElementById('pquitBtn').onclick=quitToMenu;
 // ---- soundtrack ----
-let musicGain=null, musicOn=true, musicStarted=false, musicBar=0, musicTimer=null;
+let musicGain=null, musicOn=(save.set?save.set.music:true), musicStarted=false, musicBar=0, musicTimer=null;
 const MUSIC_PROG=[[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,392.00]];
 function mPad(f,when,dur){ const o=actx.createOscillator(); o.type='sine'; o.frequency.value=f; const g=actx.createGain(); g.gain.setValueAtTime(0.0001,when); g.gain.exponentialRampToValueAtTime(0.07,when+0.6); g.gain.setValueAtTime(0.07,when+dur-0.5); g.gain.exponentialRampToValueAtTime(0.0001,when+dur); o.connect(g).connect(musicGain); o.start(when); o.stop(when+dur+0.1); }
 function mBass(f,when,dur){ const o=actx.createOscillator(); o.type='triangle'; o.frequency.value=f/2; const g=actx.createGain(); g.gain.setValueAtTime(0.0001,when); g.gain.exponentialRampToValueAtTime(0.11,when+0.03); g.gain.exponentialRampToValueAtTime(0.0001,when+dur*0.85); o.connect(g).connect(musicGain); o.start(when); o.stop(when+dur); }
@@ -607,7 +666,7 @@ function scheduleMusic(){ if(!actx||!musicGain) return; const chord=MUSIC_PROG[m
   const arp=[chord[0]*2,chord[2]*2,chord[1]*2,chord[2]*2,chord[0]*2,chord[1]*2]; arp.forEach((f,i)=>mBell(f,now+0.1+i*0.37));
   musicTimer=setTimeout(scheduleMusic, bar*1000); }
 function startMusic(){ if(musicStarted) return; if(!AC()) return; musicStarted=true; musicGain=actx.createGain(); const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2800; musicGain.connect(lp); lp.connect(actx.destination); musicGain.gain.setValueAtTime(0.0001,actx.currentTime); musicGain.gain.exponentialRampToValueAtTime(musicOn?0.4:0.0001, actx.currentTime+0.6); scheduleMusic(); }
-function toggleMute(){ musicOn=!musicOn; const b=document.getElementById('muteBtn'); if(b) b.textContent=musicOn?'🔊':'🔇'; if(!musicStarted){ startMusic(); return; } if(musicGain){ const n=actx.currentTime; musicGain.gain.cancelScheduledValues(n); musicGain.gain.setValueAtTime(Math.max(0.0001,musicGain.gain.value||0.0001),n); musicGain.gain.linearRampToValueAtTime(musicOn?0.4:0.0001, n+0.3); } }
+function toggleMute(){ musicOn=!musicOn; if(save.set){ save.set.music=musicOn; saveNow(); } const b=document.getElementById('muteBtn'); if(b) b.textContent=musicOn?'🔊':'🔇'; if(!musicStarted){ startMusic(); return; } if(musicGain){ const n=actx.currentTime; musicGain.gain.cancelScheduledValues(n); musicGain.gain.setValueAtTime(Math.max(0.0001,musicGain.gain.value||0.0001),n); musicGain.gain.linearRampToValueAtTime(musicOn?0.4:0.0001, n+0.3); } }
 function _firstTap(){ AC(); startMusic(); }
 ['pointerdown','touchstart','click','keydown'].forEach(function(ev){ document.addEventListener(ev,_firstTap,{once:true,passive:true}); });
 
