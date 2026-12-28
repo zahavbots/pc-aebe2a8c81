@@ -274,7 +274,7 @@ buildPunimImgs();
 // ---- state ----
 const MAXLIVES=5;
 const MAX_GIRTH=2.0;
-const DUR={magnet:6, slow:5, double:7};
+const DUR={magnet:6, slow:5, double:7, speed:5};
 const MILES=[
   {s:150,m:'150! warming up 💛'},
   {s:350,m:'350 — show-off 😏'},
@@ -288,13 +288,14 @@ let punimX, targetX, lastT=0, spawnT=0, elapsed=0;
 let combo=0, comboTimer=0, flashHurt=0, shake=0, bounceT=0, faceT=0, girth=1;
 let stun=0, frenzyT=0, nextFrenzy=30, revived=false;
 let mileIdx=0, level=0;
-let pw={magnet:0, shield:0, slow:0, double:0};
+let pw={magnet:0, shield:0, slow:0, double:0, speed:0};
+let pvx=0, prevPX=0;
 let best=save.best;
 
 function pdims(){ const h=Math.min(H*0.26,180); return {w:h*160/340, h}; }
 function mult(){ if(combo>=15)return 5; if(combo>=10)return 4; if(combo>=6)return 3; if(combo>=3)return 2; return 1; }
 
-function reset(){ score=0; lives=3; items=[]; pops=[]; parts=[]; elapsed=0; spawnT=0; combo=0; comboTimer=0; flashHurt=0; shake=0; bounceT=0; faceT=0; girth=1; stun=0; frenzyT=0; revived=false; nextFrenzy=28*(1-0.2*(save.up.frenzy||0)); mileIdx=0; level=0; pw={magnet:0,shield:(save.up.shieldstart?1:0),slow:0,double:0}; lives=3+(save.up.life||0); punimX=W/2; targetX=W/2; frenzyEl.classList.remove('show'); renderHud(); }
+function reset(){ score=0; lives=3; items=[]; pops=[]; parts=[]; elapsed=0; spawnT=0; combo=0; comboTimer=0; flashHurt=0; shake=0; bounceT=0; faceT=0; girth=1; stun=0; frenzyT=0; revived=false; nextFrenzy=28*(1-0.2*(save.up.frenzy||0)); mileIdx=0; level=0; pw={magnet:0,shield:(save.up.shieldstart?1:0),slow:0,double:0,speed:0}; lives=3+(save.up.life||0); punimX=W/2; targetX=W/2; prevPX=W/2; pvx=0; frenzyEl.classList.remove('show'); renderHud(); }
 
 function renderHud(){
   scoreEl.innerHTML=score+'<small>SCORE</small>';
@@ -307,6 +308,7 @@ function renderHud(){
   if(pw.magnet>0) h+=chip('🧲 MAGNET', pw.magnet/DUR.magnet, '#c06be6');
   if(pw.slow>0)   h+=chip('⏳ SLOW-MO', pw.slow/DUR.slow, '#5ed16f');
   if(pw.double>0) h+=chip('✨ ×2 POINTS', pw.double/DUR.double, '#ffce54');
+  if(pw.speed>0)  h+=chip('💨 SPEED', pw.speed/DUR.speed, '#4de6c0');
   powupsEl.innerHTML=h;
 }
 
@@ -326,7 +328,7 @@ function spawn(){
     const r=Math.random();
     const luck=save.up.luck||0;
     const saladCh=(girth>1.25)?Math.min(0.1,(girth-1.25)*0.14):0.012;
-    if(r<0.05+0.015*luck){ type='pow'; kind='pow'; powType=['magnet','shield','slow','double'][(Math.random()*4)|0]; }
+    if(r<0.05+0.015*luck){ type='pow'; kind='pow'; powType=['magnet','shield','slow','double','speed'][(Math.random()*5)|0]; }
     else if(r<0.05+saladCh){ type='shrink'; kind='salad'; }
     else if(r<0.08+saladCh){ type='good'; kind='cake'; }
     else if(r<0.10+saladCh && lives<MAXLIVES){ type='life'; kind='star'; }
@@ -368,7 +370,7 @@ function catchItem(it){
     if(lives<MAXLIVES)lives++; score+=25; pop(it.x,it.y,'1-UP!','#8ce87a'); burst(it.x,it.y,'#8ce87a',12); chime(); keepCombo(); checkMiles();
   } else if(it.type==='pow'){
     if(it.powType==='shield') pw.shield=1; else pw[it.powType]=DUR[it.powType]*(1+0.5*(save.up.power||0));
-    const names={magnet:'MAGNET!',shield:'SHIELD!',slow:'SLOW-MO!',double:'×2 POINTS!'};
+    const names={magnet:'MAGNET!',shield:'SHIELD!',slow:'SLOW-MO!',double:'×2 POINTS!',speed:'SPEED!'};
     pop(it.x,it.y,names[it.powType],'#ffce54'); burst(it.x,it.y,'#ffce54',12); powSound(); bounceT=0.18;
   } else if(it.type==='sruly'){
     combo++; keepCombo(); girth=Math.min(MAX_GIRTH, girth+0.03*(1-0.2*(save.up.diet||0))); let pts=Math.round(120*gold)*mult()*(pw.double>0?2:1); score+=pts;
@@ -383,7 +385,7 @@ function catchItem(it){
 
 function update(dt){
   elapsed+=dt;
-  for(const k of ['magnet','slow','double']){ if(pw[k]>0){ pw[k]=Math.max(0,pw[k]-dt); } }
+  for(const k of ['magnet','slow','double','speed']){ if(pw[k]>0){ pw[k]=Math.max(0,pw[k]-dt); } }
   if(comboTimer>0){ comboTimer-=dt; if(comboTimer<=0) combo=0; }
   if(faceT>0) faceT-=dt;
   if(bounceT>0) bounceT=Math.max(0,bounceT-dt);
@@ -396,15 +398,16 @@ function update(dt){
   else if(elapsed>=nextFrenzy){ frenzyT=5; nextFrenzy=elapsed+5+30*(1-0.2*(save.up.frenzy||0)); frenzyEl.classList.add('show'); frenzySound(); }
 
   const d=pdims(), halfW=d.w*girth/2;
-  if(stun<=0) punimX += (targetX-punimX)*Math.min(1,dt*(13+4*(save.up.feet||0)));
+  if(stun<=0) punimX += (targetX-punimX)*Math.min(1,dt*(13+4*(save.up.feet||0))*(pw.speed>0?2.3:1));
   punimX=Math.max(halfW, Math.min(W-halfW, punimX));
+  pvx=punimX-prevPX; prevPX=punimX;
 
   spawnT-=dt;
   const interval = frenzyT>0 ? 0.28 : Math.max(0.24, 0.9-elapsed*0.005-level*0.03);
   if(spawnT<=0){ spawn(); spawnT=interval; }
 
   const slowF=pw.slow>0?0.55:1;
-  const catchY=H-d.h+24, catchHalf=d.w*girth*0.64*(1+0.08*(save.up.catch||0));
+  const catchY=H-d.h+24, catchHalf=d.w*girth*0.64*(1+0.08*(save.up.catch||0))*(pw.speed>0?1.22:1);
   for(let i=items.length-1;i>=0;i--){
     const it=items[i];
     it.prevY=it.y; it.y+=it.vy*slowF*dt;
@@ -436,7 +439,7 @@ function dSalad(x,y,s){ ctx.save(); ctx.translate(x,y);
   ['#5ed16f','#3fae55','#7be08a'].forEach((c,i)=>{ ctx.beginPath(); ctx.arc((-0.2+i*0.2)*s,-s*0.08,s*0.2,0,7); ctx.fillStyle=c; ctx.fill(); });
   ctx.beginPath(); ctx.arc(s*0.06,0,s*0.1,0,7); ctx.fillStyle='#e2503b'; ctx.fill();
   ctx.beginPath(); ctx.moveTo(-s*0.44,0); ctx.quadraticCurveTo(0,s*0.5,s*0.44,0); ctx.closePath(); ctx.fillStyle='#e8edf0'; ctx.fill(); ctx.strokeStyle='rgba(40,60,50,.35)'; ctx.lineWidth=1.4; ctx.stroke(); ctx.restore(); }
-function dPow(it){ const R=it.size*0.54, map={magnet:['#c06be6','M'],shield:['#4db6e6','S'],slow:['#5ed16f','T'],double:['#ffce54','2']}, m=map[it.powType]; ctx.save(); ctx.translate(it.x,it.y); const g=ctx.createRadialGradient(-R*0.3,-R*0.35,R*0.1,0,0,R); g.addColorStop(0,'#ffffff'); g.addColorStop(0.3,m[0]); g.addColorStop(1,m[0]); ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.fillStyle=g; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='900 '+(R*1.05)+'px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(m[1],0,1); ctx.restore(); }
+function dPow(it){ const R=it.size*0.54, map={magnet:['#c06be6','M'],shield:['#4db6e6','S'],slow:['#5ed16f','T'],double:['#ffce54','2'],speed:['#4de6c0','»']}, m=map[it.powType]; ctx.save(); ctx.translate(it.x,it.y); const g=ctx.createRadialGradient(-R*0.3,-R*0.35,R*0.1,0,0,R); g.addColorStop(0,'#ffffff'); g.addColorStop(0.3,m[0]); g.addColorStop(1,m[0]); ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.fillStyle=g; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='900 '+(R*1.05)+'px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(m[1],0,1); ctx.restore(); }
 function dItem(it){
   if(it.kind==='heart')dHeart(it.x,it.y,it.size);
   else if(it.kind==='star')dStar(it.x,it.y,it.size);
@@ -454,6 +457,10 @@ function drawPunim(){
   let ps=1; if(bounceT>0){ const p=1-bounceT/0.18; ps=1+Math.sin(p*Math.PI)*0.12; }
   const bw=d.w*girth, hh=d.h*ps, ww=bw/Math.sqrt(ps);
   const img=(faceT>0)?imgScared:imgHappy;
+  if(pw.speed>0){
+    const rg=ctx.createRadialGradient(punimX,H-d.h*0.5,0,punimX,H-d.h*0.5,bw*1.15); rg.addColorStop(0,'rgba(77,230,200,0.22)'); rg.addColorStop(1,'rgba(77,230,200,0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
+    if(ready>=1 && Math.abs(pvx)>1.5){ for(let g=2;g>=1;g--){ ctx.globalAlpha=0.16*g; ctx.drawImage(img, punimX-pvx*g*1.5-ww/2, H-hh, ww, hh); } ctx.globalAlpha=1; }
+  }
   if(ready>=1) ctx.drawImage(img, punimX-ww/2, H-hh, ww, hh);
   if(pw.shield>0){ ctx.save(); ctx.beginPath(); ctx.arc(punimX, H-d.h*0.62, bw*0.78, 0, 7); ctx.strokeStyle='rgba(77,182,230,.8)'; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle='rgba(77,182,230,.12)'; ctx.fill(); ctx.restore(); }
 }
