@@ -18,6 +18,8 @@
   #score{color:var(--gold); font-weight:800; font-size:24px; text-shadow:0 2px 10px rgba(255,196,107,.25);}
   #score small{display:block; font-size:11px; letter-spacing:.14em; color:var(--cream-soft); font-weight:700;}
   #lives{font-size:22px; letter-spacing:2px;}
+  .muteBtn{position:absolute; bottom:12px; right:12px; z-index:9; width:40px; height:40px; border:none; border-radius:50%; background:rgba(39,26,46,.8); color:#fff; font-size:18px; line-height:40px; padding:0; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.4);}
+  .muteBtn:active{transform:scale(.92);}
 
   #combo{position:absolute; top:54px; left:0; right:0; text-align:center; z-index:5; pointer-events:none; color:#ffce54; font-weight:900; font-size:20px; text-shadow:0 2px 10px rgba(0,0,0,.55); letter-spacing:.04em;}
   #combo.hidden{display:none;}
@@ -88,6 +90,7 @@
   <div id="powups"></div>
   <div id="levelMsg"></div>
   <div id="frenzy">🍬 TREAT FRENZY! 🍬</div>
+  <button class="muteBtn" id="muteBtn" onclick="toggleMute()">🔊</button>
 
   <div id="start" class="overlay">
     <div class="card">
@@ -503,7 +506,8 @@ document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('againBtn').addEventListener('click',startGame);
 
 // sounds
-function AC(){ const A=window.AudioContext||window.webkitAudioContext; if(!A)return null; const c=new A(); if(c.state==='suspended')c.resume(); return c; }
+let actx=null;
+function AC(){ if(!actx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; actx=new A(); actx.close=function(){}; } if(actx.state==='suspended') actx.resume(); return actx; }
 function tone(c,f,t,dur,type,vol){ const o=c.createOscillator(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+0.02); }
 function blip(f){ try{ const c=AC(); if(!c)return; const t=c.currentTime; tone(c,f,t,0.14,'triangle',0.18); setTimeout(()=>{try{c.close()}catch(e){}},300);}catch(e){} }
 function chime(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; [523,659,784,1047].forEach((f,i)=>tone(c,f,t+i*0.08,0.3,'triangle',0.18)); setTimeout(()=>{try{c.close()}catch(e){}},700);}catch(e){} }
@@ -548,6 +552,21 @@ document.getElementById('stationBtn').onclick=()=>{ renderStation(); showScreen(
 document.getElementById('shopBack').onclick=()=>{ renderMenu(); showScreen(startScreen); };
 document.getElementById('stationBack').onclick=()=>{ renderMenu(); showScreen(startScreen); };
 document.getElementById('menuBtn').onclick=()=>{ renderMenu(); showScreen(startScreen); };
+// ---- soundtrack ----
+let musicGain=null, musicOn=true, musicStarted=false, musicBar=0, musicTimer=null;
+const MUSIC_PROG=[[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,392.00]];
+function mPad(f,when,dur){ const o=actx.createOscillator(); o.type='sine'; o.frequency.value=f; const g=actx.createGain(); g.gain.setValueAtTime(0.0001,when); g.gain.exponentialRampToValueAtTime(0.07,when+0.6); g.gain.setValueAtTime(0.07,when+dur-0.5); g.gain.exponentialRampToValueAtTime(0.0001,when+dur); o.connect(g).connect(musicGain); o.start(when); o.stop(when+dur+0.1); }
+function mBass(f,when,dur){ const o=actx.createOscillator(); o.type='triangle'; o.frequency.value=f/2; const g=actx.createGain(); g.gain.setValueAtTime(0.0001,when); g.gain.exponentialRampToValueAtTime(0.11,when+0.03); g.gain.exponentialRampToValueAtTime(0.0001,when+dur*0.85); o.connect(g).connect(musicGain); o.start(when); o.stop(when+dur); }
+function mBell(f,when){ const o=actx.createOscillator(); o.type='triangle'; o.frequency.value=f; const g=actx.createGain(); g.gain.setValueAtTime(0.0001,when); g.gain.exponentialRampToValueAtTime(0.07,when+0.02); g.gain.exponentialRampToValueAtTime(0.0001,when+0.8); o.connect(g).connect(musicGain); o.start(when); o.stop(when+0.9); }
+function scheduleMusic(){ if(!actx||!musicGain) return; const chord=MUSIC_PROG[musicBar%MUSIC_PROG.length]; musicBar++; const now=actx.currentTime; const bar=2.3;
+  chord.forEach(f=>mPad(f,now+0.02,bar+0.4)); mBass(chord[0],now,bar*0.5); mBass(chord[0],now+bar*0.5,bar*0.5);
+  const arp=[chord[0]*2,chord[2]*2,chord[1]*2,chord[2]*2,chord[0]*2,chord[1]*2]; arp.forEach((f,i)=>mBell(f,now+0.1+i*0.37));
+  musicTimer=setTimeout(scheduleMusic, bar*1000); }
+function startMusic(){ if(musicStarted) return; if(!AC()) return; musicStarted=true; musicGain=actx.createGain(); const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2800; musicGain.connect(lp); lp.connect(actx.destination); musicGain.gain.setValueAtTime(0.0001,actx.currentTime); musicGain.gain.exponentialRampToValueAtTime(musicOn?0.4:0.0001, actx.currentTime+0.6); scheduleMusic(); }
+function toggleMute(){ musicOn=!musicOn; const b=document.getElementById('muteBtn'); if(b) b.textContent=musicOn?'🔊':'🔇'; if(!musicStarted){ startMusic(); return; } if(musicGain){ const n=actx.currentTime; musicGain.gain.cancelScheduledValues(n); musicGain.gain.setValueAtTime(Math.max(0.0001,musicGain.gain.value||0.0001),n); musicGain.gain.linearRampToValueAtTime(musicOn?0.4:0.0001, n+0.3); } }
+function _firstTap(){ AC(); startMusic(); }
+['pointerdown','touchstart','click','keydown'].forEach(function(ev){ document.addEventListener(ev,_firstTap,{once:true,passive:true}); });
+
 renderMenu();
 renderHud();
 </script>
