@@ -315,7 +315,7 @@ function showMsg(t){ levelEl.textContent=t; levelEl.classList.remove('show'); vo
 function spawn(){
   const size=Math.max(26,Math.min(44,H*0.052));
   const x=size+Math.random()*(W-2*size);
-  const base=125+elapsed*0.016+level*16;
+  const base=120+Math.min(320,elapsed*1.4)+level*14;
   const vy=base+Math.random()*60;
   let type,kind,color=null,powType=null;
   if(frenzyT>0){
@@ -333,7 +333,7 @@ function spawn(){
     else if(r<0.125+saladCh){ type='sruly'; kind='sruly'; }
     else if(r<0.145+saladCh && elapsed>4){ type='bad'; kind='boss'; }
     else {
-      const spiderChance = elapsed<2.5 ? 0 : Math.min(0.44, 0.17+elapsed*0.001-0.02*luck);
+      const spiderChance = elapsed<2.5 ? 0 : Math.min(0.5, 0.16+elapsed*0.0018-0.02*luck);
       if(Math.random()<spiderChance){ type='bad'; kind='spider'; }
       else { type='good'; const ks=['gusher','froyo','heart','gusher','froyo']; kind=ks[(Math.random()*ks.length)|0]; if(kind==='gusher')color=['r','g','b'][(Math.random()*3)|0]; }
     }
@@ -400,7 +400,7 @@ function update(dt){
   punimX=Math.max(halfW, Math.min(W-halfW, punimX));
 
   spawnT-=dt;
-  const interval = frenzyT>0 ? 0.32 : Math.max(0.4, 0.95-elapsed*0.011-level*0.02);
+  const interval = frenzyT>0 ? 0.3 : Math.max(0.28, 0.92-elapsed*0.004-level*0.025);
   if(spawnT<=0){ spawn(); spawnT=interval; }
 
   const slowF=pw.slow>0?0.55:1;
