@@ -51,6 +51,19 @@
   .btn:active{transform:scale(.97);}
   .legend{display:grid; grid-template-columns:1fr 1fr; gap:5px 12px; margin:12px auto 0; max-width:280px; font-size:13.5px; color:var(--cream); text-align:left;}
   .pow-legend{margin-top:10px; font-size:13px; color:var(--cream-soft); line-height:1.6;}
+  .overlay.menu{ background:linear-gradient(180deg, rgba(16,9,22,.6) 0%, rgba(16,9,22,0) 30%, rgba(16,9,22,0) 55%, rgba(16,9,22,.82) 100%); backdrop-filter:none; justify-content:space-between; padding:30px 22px 36px;}
+  .menuTop{ width:100%; text-align:center;}
+  .badges{ display:flex; justify-content:space-between;}
+  .badge{ background:rgba(39,26,46,.82); color:#fff; padding:6px 13px; border-radius:99px; font-weight:800; font-size:14px; box-shadow:0 2px 8px rgba(0,0,0,.4);}
+  .badge.gold{ color:#ffce54;}
+  .logo{ font-size:52px; font-weight:900; color:#ffce54; letter-spacing:2px; line-height:.9; margin-top:28px; text-shadow:0 0 26px rgba(255,138,92,.55), 0 3px 0 #a03a2e, 0 6px 0 rgba(0,0,0,.3); animation:logoPulse 2.6s ease-in-out infinite; display:inline-block;}
+  .logo span{ display:block; color:#ff8a5c;}
+  @keyframes logoPulse{0%,100%{transform:scale(1) rotate(-1.2deg);}50%{transform:scale(1.05) rotate(1.2deg);}}
+  .tagline{ color:#c7b2bf; letter-spacing:.22em; font-size:11.5px; text-transform:uppercase; margin-top:14px;}
+  .menuBtns{ width:100%; max-width:360px;}
+  .btn.big{ font-size:22px; padding:18px; letter-spacing:.06em;}
+  .btnRow{ display:flex; gap:10px;}
+  .btnRow .btn{ flex:1; margin-top:10px;}
   .scoreline{font-size:42px; color:var(--gold); font-weight:800; margin:4px 0;}
   .best{color:var(--cream-soft); font-size:15px;}
   .card{position:relative;}
@@ -92,16 +105,18 @@
   <div id="frenzy">🍬 TREAT FRENZY! 🍬</div>
   <button class="muteBtn" id="muteBtn" onclick="toggleMute()">🔊</button>
 
-  <div id="start" class="overlay">
-    <div class="card">
-      <div class="coins" id="menuCoins">🪙 0</div>
-      <span class="big">💛</span>
-      <h1>Punim Catch</h1>
-      <div class="best" id="menuBest">best: 0</div>
-      <button class="btn" id="startBtn">Play 🎮</button>
-      <button class="btn alt" id="shopBtn">🛒 Shop</button>
-      <button class="btn alt" id="stationBtn">👗 Punim Station</button>
-      <p class="muted" style="margin-top:10px">Drag to move her · catch goodies · dodge spiders</p>
+  <div id="start" class="overlay menu">
+    <div class="menuTop">
+      <div class="badges"><span class="badge" id="menuBest">🏆 0</span><span class="badge gold" id="menuCoins">🪙 0</span></div>
+      <div class="logo">PUNIM<span>CATCH</span></div>
+      <div class="tagline">catch · dodge · dress up</div>
+    </div>
+    <div class="menuBtns">
+      <button class="btn big" id="startBtn">▶ PLAY</button>
+      <div class="btnRow">
+        <button class="btn alt" id="shopBtn">🛒 Shop</button>
+        <button class="btn alt" id="stationBtn">👗 Station</button>
+      </div>
     </div>
   </div>
 
@@ -464,14 +479,14 @@ function drawPunim(){
   if(ready>=1) ctx.drawImage(img, punimX-ww/2, H-hh, ww, hh);
   if(pw.shield>0){ ctx.save(); ctx.beginPath(); ctx.arc(punimX, H-d.h*0.62, bw*0.78, 0, 7); ctx.strokeStyle='rgba(77,182,230,.8)'; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle='rgba(77,182,230,.12)'; ctx.fill(); ctx.restore(); }
 }
-function bgGlow(){ const t=elapsed; const orbs=[[0.25,0.28,'255,138,92'],[0.75,0.5,'150,90,230'],[0.5,0.82,'216,111,143']];
+function bgGlow(t){ const orbs=[[0.25,0.28,'255,138,92'],[0.75,0.5,'150,90,230'],[0.5,0.82,'216,111,143']];
   orbs.forEach((o,i)=>{ const x=(o[0]+Math.sin(t*0.12+i*2)*0.09)*W, y=(o[1]+Math.cos(t*0.09+i*2)*0.07)*H; const rg=ctx.createRadialGradient(x,y,0,x,y,W*0.55); rg.addColorStop(0,'rgba('+o[2]+',0.14)'); rg.addColorStop(1,'rgba('+o[2]+',0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H); }); }
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
   ctx.save();
   if(shake>0) ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
-  bgGlow();
+  bgGlow(elapsed);
   if(flashHurt>0){ ctx.fillStyle='rgba(180,0,0,'+(flashHurt/42)+')'; ctx.fillRect(-20,-20,W+40,H+40); }
   const m=mult();
   if(m>=2){ const d=pdims(); const col=m>=4?'rgba(255,110,170,':'rgba(255,200,100,'; const rg=ctx.createRadialGradient(punimX,H-d.h*0.5,0,punimX,H-d.h*0.5,d.w*1.4); rg.addColorStop(0,col+(0.1+0.04*m).toFixed(2)+')'); rg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H); }
@@ -509,8 +524,17 @@ function confetti(){ const c=document.createElement('div'); c.className='confett
   setTimeout(()=>c.remove(),4200);
 }
 
-// idle
-function idle(){ if(running)return; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H); if(ready>=1){ const d=pdims(); ctx.drawImage(imgHappy, W/2-d.w/2, H-d.h, d.w, d.h);} requestAnimationFrame(idle); }
+// idle title-screen animation
+let idleT=0, idleItems=null;
+function idle(){ requestAnimationFrame(idle); if(running) return;
+  idleT+=0.016;
+  if(!idleItems){ idleItems=[]; const ks=['gusher','froyo','heart','star']; for(let i=0;i<7;i++) idleItems.push({x:Math.random()*W, y:Math.random()*H, kind:ks[i%4], color:['r','g','b'][i%3], size:24+Math.random()*16, vy:16+Math.random()*20}); }
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  bgGlow(idleT);
+  idleItems.forEach(it=>{ it.y-=it.vy*0.016; if(it.y<-40){ it.y=H+40; it.x=Math.random()*W; } ctx.globalAlpha=0.42; ctx.shadowBlur=10; ctx.shadowColor='rgba(255,200,120,.5)'; dItem(it); });
+  ctx.globalAlpha=1; ctx.shadowBlur=0;
+  if(ready>=1){ const d=pdims(); const bob=Math.sin(idleT*2)*6; ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=14; ctx.drawImage(imgHappy, W/2-d.w/2, H*0.66-d.h+bob, d.w, d.h); ctx.shadowBlur=0; ctx.shadowColor='transparent'; }
+}
 imgHappy.addEventListener('load',()=>{ punimX=W/2; targetX=W/2; requestAnimationFrame(idle); });
 
 // input
@@ -538,7 +562,7 @@ function hit(){ try{ const c=AC(); if(!c)return; const t=c.currentTime; const o=
 // ---- menu / shop / station ----
 const shopEl=document.getElementById('shop'), stationEl=document.getElementById('station');
 function showScreen(el){ [startScreen,shopEl,stationEl,overScreen].forEach(e=>e.classList.add('hidden')); if(el) el.classList.remove('hidden'); }
-function renderMenu(){ document.getElementById('menuCoins').textContent='🪙 '+save.coins; document.getElementById('menuBest').textContent='best: '+best; }
+function renderMenu(){ document.getElementById('menuCoins').textContent='🪙 '+save.coins; document.getElementById('menuBest').textContent='🏆 '+best; }
 function renderShop(){
   document.getElementById('shopCoins').textContent='🪙 '+save.coins;
   let h='';
