@@ -33,11 +33,6 @@
   #frenzy{position:absolute; top:27%; left:0; right:0; text-align:center; z-index:8; pointer-events:none; color:#ffce54; font-weight:900; font-size:26px; letter-spacing:.03em; opacity:0; text-shadow:0 2px 16px rgba(255,138,92,.75);}
   #frenzy.show{opacity:1; animation:frz .55s ease-in-out infinite alternate;}
   @keyframes frz{from{transform:scale(1);}to{transform:scale(1.14);}}
-  #loveMsg{position:absolute; top:42%; left:0; right:0; text-align:center; z-index:9; pointer-events:none; color:#ff5a8a; font-weight:900; font-size:30px; opacity:0; text-shadow:0 2px 18px rgba(255,90,138,.85);}
-  #loveMsg.show{animation:loveFlash 1.8s ease forwards;}
-  @keyframes loveFlash{0%{opacity:0; transform:scale(.6);}15%{opacity:1; transform:scale(1.18);}30%{transform:scale(1);}75%{opacity:1;}100%{opacity:0; transform:scale(1.05);}}
-  .kiss{position:absolute; z-index:8; pointer-events:none; animation:kissPop 1.6s ease-out forwards;}
-  @keyframes kissPop{0%{opacity:0; transform:scale(.3) translateY(10px);}20%{opacity:1; transform:scale(1.2);}100%{opacity:0; transform:scale(1) translateY(-70px);}}
   #overRank{color:var(--rose); font-weight:800; font-size:17px; margin-top:8px;}
   .confetti{position:fixed; inset:0; pointer-events:none; z-index:50; overflow:hidden;}
   .confetti span{position:absolute; top:-20px; width:9px; height:13px; animation:confFall linear forwards;}
@@ -95,7 +90,6 @@
   <div id="powups"></div>
   <div id="levelMsg"></div>
   <div id="frenzy">🍬 TREAT FRENZY! 🍬</div>
-  <div id="loveMsg">I love you 💛</div>
   <button class="muteBtn" id="muteBtn" onclick="toggleMute()">🔊</button>
 
   <div id="start" class="overlay">
@@ -378,7 +372,7 @@ function catchItem(it){
     pop(it.x,it.y,names[it.powType],'#ffce54'); burst(it.x,it.y,'#ffce54',12); powSound(); bounceT=0.18;
   } else if(it.type==='sruly'){
     combo++; keepCombo(); girth=Math.min(MAX_GIRTH, girth+0.03*(1-0.2*(save.up.diet||0))); let pts=Math.round(120*gold)*mult()*(pw.double>0?2:1); score+=pts;
-    if(lives<MAXLIVES)lives++; pop(it.x,it.y-30,'SRULY! +'+pts,'#ff9d5c'); burst(it.x,it.y,'#ff9d5c',18); srulyFanfare(); bounceT=0.24; checkMiles(); kissBurst();
+    if(lives<MAXLIVES)lives++; pop(it.x,it.y-30,'💛 SRULY! +'+pts,'#ff9d5c'); burst(it.x,it.y,'#ff9d5c',18); srulyFanfare(); bounceT=0.24; checkMiles();
   } else { // spider
     if(pw.shield>0){ pw.shield=0; pop(punimX,H-pdims().h+30,'BLOCKED!','#4db6e6'); burst(punimX,H-pdims().h+40,'#4db6e6',12); shieldBreak(); shake=Math.max(shake,5); }
     else { lives--; combo=0; girth=Math.max(1, girth*0.8); flashHurt=14; shake=14; faceT=0.7; pop(punimX,H-pdims().h+30,'−1','#ff7a7a'); hit(); try{ navigator.vibrate && navigator.vibrate(55); }catch(e){}
@@ -506,10 +500,6 @@ function confetti(){ const c=document.createElement('div'); c.className='confett
   const cols=['#ffce54','#ff8a5c','#d86f8f','#8ce87a','#6aa9ff','#ff9db0'];
   for(let i=0;i<80;i++){ const s=document.createElement('span'); s.style.left=Math.random()*100+'%'; s.style.background=cols[i%cols.length]; s.style.animationDuration=(1.5+Math.random()*1.7)+'s'; s.style.animationDelay=(Math.random()*0.3)+'s'; s.style.borderRadius=Math.random()>.5?'50%':'2px'; c.appendChild(s); }
   setTimeout(()=>c.remove(),4200);
-}
-function kissBurst(){ const wrap=document.getElementById('wrap');
-  for(let i=0;i<14;i++){ const k=document.createElement('div'); k.className='kiss'; k.textContent='💋'; k.style.left=(8+Math.random()*84)+'%'; k.style.top=(18+Math.random()*62)+'%'; k.style.fontSize=(22+Math.random()*28)+'px'; k.style.animationDelay=(Math.random()*0.35).toFixed(2)+'s'; wrap.appendChild(k); setTimeout(()=>k.remove(),2000); }
-  const love=document.getElementById('loveMsg'); if(love){ love.classList.remove('show'); void love.offsetWidth; love.classList.add('show'); }
 }
 
 // idle
