@@ -315,7 +315,7 @@ function showMsg(t){ levelEl.textContent=t; levelEl.classList.remove('show'); vo
 function spawn(){
   const size=Math.max(26,Math.min(44,H*0.052));
   const x=size+Math.random()*(W-2*size);
-  const base=120+Math.min(320,elapsed*1.4)+level*14;
+  const base=130+Math.min(430,elapsed*2)+level*18;
   const vy=base+Math.random()*60;
   let type,kind,color=null,powType=null;
   if(frenzyT>0){
@@ -333,7 +333,7 @@ function spawn(){
     else if(r<0.125+saladCh){ type='sruly'; kind='sruly'; }
     else if(r<0.145+saladCh && elapsed>4){ type='bad'; kind='boss'; }
     else {
-      const spiderChance = elapsed<2.5 ? 0 : Math.min(0.5, 0.16+elapsed*0.0018-0.02*luck);
+      const spiderChance = elapsed<2.5 ? 0 : Math.min(0.56, 0.18+elapsed*0.0024-0.02*luck);
       if(Math.random()<spiderChance){ type='bad'; kind='spider'; }
       else { type='good'; const ks=['gusher','froyo','heart','gusher','froyo']; kind=ks[(Math.random()*ks.length)|0]; if(kind==='gusher')color=['r','g','b'][(Math.random()*3)|0]; }
     }
@@ -400,7 +400,7 @@ function update(dt){
   punimX=Math.max(halfW, Math.min(W-halfW, punimX));
 
   spawnT-=dt;
-  const interval = frenzyT>0 ? 0.3 : Math.max(0.28, 0.92-elapsed*0.004-level*0.025);
+  const interval = frenzyT>0 ? 0.28 : Math.max(0.24, 0.9-elapsed*0.005-level*0.03);
   if(spawnT<=0){ spawn(); spawnT=interval; }
 
   const slowF=pw.slow>0?0.55:1;
@@ -457,18 +457,26 @@ function drawPunim(){
   if(ready>=1) ctx.drawImage(img, punimX-ww/2, H-hh, ww, hh);
   if(pw.shield>0){ ctx.save(); ctx.beginPath(); ctx.arc(punimX, H-d.h*0.62, bw*0.78, 0, 7); ctx.strokeStyle='rgba(77,182,230,.8)'; ctx.lineWidth=3; ctx.stroke(); ctx.fillStyle='rgba(77,182,230,.12)'; ctx.fill(); ctx.restore(); }
 }
+function bgGlow(){ const t=elapsed; const orbs=[[0.25,0.28,'255,138,92'],[0.75,0.5,'150,90,230'],[0.5,0.82,'216,111,143']];
+  orbs.forEach((o,i)=>{ const x=(o[0]+Math.sin(t*0.12+i*2)*0.09)*W, y=(o[1]+Math.cos(t*0.09+i*2)*0.07)*H; const rg=ctx.createRadialGradient(x,y,0,x,y,W*0.55); rg.addColorStop(0,'rgba('+o[2]+',0.14)'); rg.addColorStop(1,'rgba('+o[2]+',0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H); }); }
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
   ctx.save();
   if(shake>0) ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+  bgGlow();
   if(flashHurt>0){ ctx.fillStyle='rgba(180,0,0,'+(flashHurt/42)+')'; ctx.fillRect(-20,-20,W+40,H+40); }
-  for(const it of items) dItem(it);
-  drawPunim();
+  const m=mult();
+  if(m>=2){ const d=pdims(); const col=m>=4?'rgba(255,110,170,':'rgba(255,200,100,'; const rg=ctx.createRadialGradient(punimX,H-d.h*0.5,0,punimX,H-d.h*0.5,d.w*1.4); rg.addColorStop(0,col+(0.1+0.04*m).toFixed(2)+')'); rg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H); }
+  for(const it of items){ ctx.shadowBlur=14; ctx.shadowColor = it.type==='bad'?'rgba(210,50,50,.7)': it.type==='pow'?'rgba(255,220,120,.85)':(it.kind==='star'||it.type==='sruly')?'rgba(255,210,80,.9)':'rgba(255,190,110,.6)'; dItem(it); }
+  ctx.shadowBlur=0;
+  ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=10; drawPunim(); ctx.shadowBlur=0; ctx.shadowColor='transparent';
   for(const p of parts){ ctx.globalAlpha=Math.max(0,1-p.life/p.max); ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,7); ctx.fill(); }
   ctx.globalAlpha=1;
   for(const p of pops){ ctx.globalAlpha=Math.max(0,1-p.life); ctx.fillStyle=p.c; ctx.font='800 17px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillText(p.t,p.x,p.y); }
   ctx.globalAlpha=1;
+  if(m>=3){ const pulse=(0.12+0.05*Math.sin(elapsed*6)).toFixed(3); const vg=ctx.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H*0.72); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(255,110,170,'+pulse+')'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); }
+  if(frenzyT>0){ const vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(255,200,80,0.14)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); }
   ctx.restore();
 }
 
